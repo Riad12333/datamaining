@@ -38,6 +38,57 @@ def check_credentials() -> None:
     )
 
 
+def inspect_netcdf(path) -> None:
+    """Affiche les dimensions, noms de coordonnées, variables, plage de temps et nombre de NaN."""
+    ds = xr.open_dataset(path)
+    print("\n=== Inspection du fichier NetCDF ===")
+    print(f"Fichier : {path}")
+    print(f"Dimensions : {dict(ds.sizes)}")
+    print(f"Coordonnées : {list(ds.coords.keys())}")
+    print(f"Variables : {list(ds.data_vars.keys())}")
+    time_coord = "valid_time" if "valid_time" in ds.coords else ("time" if "time" in ds.coords else None)
+    if time_coord:
+        print(f"Plage temporelle ({time_coord}) : {str(ds[time_coord].values[0])[:10]} à {str(ds[time_coord].values[-1])[:10]} ({len(ds[time_coord])} pas)")
+    for var_name in list(ds.data_vars.keys())[:3]:
+        arr = ds[var_name].values
+        nan_cnt = int(np.isnan(arr).sum())
+        nan_pct = float(np.isnan(arr).mean()) * 100
+        print(f"NaN pour '{var_name}' : {nan_cnt} / {arr.size} ({nan_pct:.1f}%)")
+    ds.close()
+
+
+def download_accumulated_by_hour(path=None) -> None:
+    """Télécharge les variables cumulées avec le produit 'monthly_averaged_reanalysis_by_hour_of_day' à 00:00."""
+    check_credentials()
+    import cdsapi
+    from datetime import date
+
+    path = path or C.FILE_ACCUMULEES_00H
+    C.DATA_RAW.mkdir(parents=True, exist_ok=True)
+    current_year = date.today().year
+    years = [str(y) for y in range(C.YEAR_START, current_year + 1)]
+    variables = list(C.ACCUMULATED_VARIABLES.keys())
+
+    print(f"requête CDS (by hour of day @ 00:00) : {C.YEAR_START}-{current_year}, {len(variables)} variables cumulées, "
+          f"emprise {C.AREA}\nla file d'attente Copernicus peut prendre de quelques minutes à plusieurs heures.")
+    cdsapi.Client().retrieve(
+        C.DATASET,
+        {
+            "product_type": C.PRODUCT_TYPE_HOURLY,
+            "variable": variables,
+            "year": years,
+            "month": MONTHS,
+            "time": "00:00",
+            "area": C.AREA,
+            "data_format": "netcdf",
+            "download_format": "unarchived",
+        },
+        str(path),
+    )
+    print(f"écrit : {path}")
+    inspect_netcdf(path)
+
+
 def download_cds(path=None) -> None:
     check_credentials()
     import cdsapi
@@ -144,5 +195,17 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--synthetic", action="store_true",
                    help="génère un jeu de substitution sans appeler le CDS")
+    p.add_argument("--accumulees", action="store_true",
+                   help="télécharge les variables cumulées avec le produit by hour of day à 00:00")
+    p.add_argument("--inspect", type=str, default=None,
+                   help="inspecte le fichier NetCDF spécifié")
     a = p.parse_args()
-    make_synthetic() if a.synthetic else download_cds()
+
+    if a.inspect:
+        inspect_netcdf(a.inspect)
+    elif a.synthetic:
+        make_synthetic()
+    elif a.accumulees:
+        download_accumulated_by_hour()
+    else:
+        download_cds()

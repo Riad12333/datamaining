@@ -23,6 +23,7 @@ target/
 data/raw/*
 data/processed/*.parquet
 data/processed/*.nc
+data/processed_methodeA/
 !data/**/.gitkeep
 !data/processed/features.json
 !data/processed/scaler.joblib
