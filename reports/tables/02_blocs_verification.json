@@ -1,0 +1,20 @@
+{
+  "n_blocks": 6,
+  "sizes": [
+    100000,
+    100000,
+    100000,
+    99999,
+    100000,
+    100000
+  ],
+  "total_samples": 599999,
+  "train_size": 642120,
+  "disjoint": false,
+  "max_proportion_diff": 0.0,
+  "train_distribution": {
+    "tempere": 0.4332,
+    "chaud": 0.3892,
+    "froid": 0.1776
+  }
+}

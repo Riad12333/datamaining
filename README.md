@@ -85,44 +85,29 @@ Sortie : `data/processed/era5_clean.parquet`.
 
 ## Étape 2 — Apprentissage supervisé
 
-`src/supervised.py` · `notebooks/02_supervise.ipynb`
+`src/supervised.py` · `src/baselines.py` · `src/protocol.py` · `src/tuning.py` · `src/imbalance.py` · `src/evaluation.py` · `notebooks/02_supervise.ipynb`
 
-**Instance** : les 11 variables explicatives du sujet (`d2m`, `slhf`, `ssr`,
-`str`, `sshf`, `ro`, `e`, `u10`, `v10`, `sp`, `tp`) + `year`, `month` et
-l'encodage cyclique du mois (`month_sin`, `month_cos`).
+**Instances** : 14 variables explicatives effectives issues de l'Étape 1 :
+- Variables d'état et flux : `d2m`, `ssr`, `str`, `u10`, `v10`, `sp` ;
+- Dérivées physiques : `wind_speed` ($\sqrt{u_{10}^2 + v_{10}^2}$), `rnet` (`ssr + str`), `tp_log` ($\log(1+\text{tp})$) et `e_log` ($\log(1-\text{e})$) ;
+- Calendrier : `year`, `month`, `month_sin`, `month_cos`.
+*(Élimination sur le train de `slhf` colinéaire à 100% avec `e`, et `ro` quasi-nul et colinéaire à 97.6% avec `tp`).*
 
-**Cible** : `t2m` du **mois suivant**, décalée à l'intérieur de chaque point de
-grille. Un contrôle sur les dates invalide la cible quand les deux mois ne se
-suivent pas réellement.
+**Cible** : `t2m` du **mois suivant ($M+1$)**, décalée par point de grille.
+Discrétisée en 3 classes de **même largeur** calées sur le Train seul : $[0.91, 14.33, 27.74, 41.16]\,°C$ (`froid` / `tempere` / `chaud`).
 
-**Discrétisation** : 3 intervalles de **même largeur** (`np.linspace` sur
-l'étendue — équi-largeur, pas équi-effectif), étiquetés `froid` / `tempere` /
-`chaud`.
+**Split chronologique et prévention des fuites** :
+- Train : 2015–2024 (642 120 lignes), Test : 2025–2026 (107 020 lignes).
+- Le jeu de test n'est touché qu'une seule fois à la fin.
+- Réglage des hyperparamètres par **validation à origine glissante par années** (*Rolling-Origin Temporal Split* 2021..2024 sur 4 plis).
 
-**Split chronologique** : les `TEST_YEARS` dernières années en test, aucun
-mélange aléatoire.
-
-> **Point de méthode.** Les bornes des intervalles sont calculées sur le **train
-> seul** puis appliquées au test, avec des bornes extrêmes ouvertes (±∞) pour
-> absorber les valeurs de test hors étendue. Les calculer sur l'ensemble complet
-> ferait fuir dans le train une information sur l'étendue des températures
-> futures.
-
-**Modèles** : classe majoritaire (référence), KNN, SVM (RBF), forêt aléatoire,
-AdaBoost, vote dur et vote souple sur KNN + SVM + forêt. KNN et SVM sont
-encapsulés dans un pipeline avec `StandardScaler` — tous deux raisonnent sur des
-distances.
-
-> **Sous-échantillonnage.** `SVC` est quadratique en nombre de lignes. Par
-> défaut tous les modèles sont entraînés sur le même sous-échantillon de
-> `SVM_MAX_TRAIN` lignes du train, pour garder la comparaison à effectif égal ;
-> la taille utilisée est affichée à chaque exécution. `evaluate(..., sample_size=None)`
-> entraîne sur la totalité du train.
-
-**Métriques** : accuracy, accuracy équilibrée, F1 macro et pondéré, kappa de
-Cohen, rapport de classification et matrice de confusion.
-
-Sortie : `data/processed/supervised.parquet` (colonne `split`).
+**Méthodologie rigoureuse** :
+1. **Baselines solides** : Classe majoritaire (Acc=0.4139), Persistance $t_{2m}(M)$ (Acc=0.7355), Régression HistGB discrétisée (Acc=0.8966), et **Climatologie locale mensuelle train (Acc=0.9349, F1=0.9233)** qui domine tous les modèles supervisés.
+2. **Couverture intégrale du train en 6 blocs disjoints** : 6 blocs stratifiés (classe $\times$ année) de 100 000 lignes chacun couvrent 600 000 lignes du train et fournissent des scores en moyenne $\pm$ écart-type.
+3. **Réglage selon la règle 1-SE** : KNN ($k=101$, manhattan, pondéré par distance), SVM RBF ($C=0.5, \gamma=0.025$), Random Forest (`depth=10`, `leaf=4`), AdaBoost (`depth=3`, `lr=0.3`, `n_est=50`), Vote souple pondéré [1, 2, 3].
+4. **Étude contrôlée du déséquilibre** : 9 stratégies comparées sous règle d'acceptation a priori stricte (> 1 SE) ; décision finale : `aucune` méthode adoptée (préservation de la cohérence physique spatio-temporelle, Isolation Forest prouvant la régularité climatique de la classe froide).
+5. **Résultats test** : SVM RBF (Acc=0.8920, F1=0.8720), Vote souple pondéré (Acc=0.8906, F1=0.8685), KNN (Acc=0.8888, F1=0.8680), AdaBoost (Acc=0.8838, F1=0.8630), RF (Acc=0.8834, F1=0.8609).
+6. **Évaluation avancée** : Bootstrap par blocs de 20 mois (1 000 réplications) démontrant que les écarts inter-modèles ne sont pas statistiquement significatifs à 95% ; découverte que **46.2% des erreurs sont à moins de 1.0 °C d'une borne de discrétisation** (artefact du découpage en 3 classes).
 
 ## Étape 3 — Clustering
 

@@ -1,0 +1,11 @@
+n_train,modele,probability,temps_fit_s
+30000,knn,False,0.19
+30000,svm,False,9.89
+30000,random_forest,False,3.04
+30000,adaboost,False,8.19
+30000,svm,True,9.33
+60000,knn,False,0.37
+60000,svm,False,44.17
+60000,random_forest,False,5.81
+60000,adaboost,False,17.19
+60000,svm,True,44.57

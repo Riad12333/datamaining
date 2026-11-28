@@ -1,0 +1,2 @@
+modele,accuracy,balanced_acc,f1_macro,kappa,temps_fit_s
+hgb_hors_sujet,0.8959446832367782,0.876805553045914,0.8740749805517215,0.8279422394072832,27.6

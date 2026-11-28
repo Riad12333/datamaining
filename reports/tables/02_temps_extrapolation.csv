@@ -1,0 +1,6 @@
+modele,probability,exposant_approx,t_107k_s,t_642k_s
+adaboost,False,1.07,31.9,217.0
+knn,False,0.96,0.6,3.6
+random_forest,False,0.93,10.0,53.2
+svm,False,2.16,154.1,7375.1
+svm,True,2.26,164.5,9367.9

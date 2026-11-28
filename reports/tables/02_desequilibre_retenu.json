@@ -1,0 +1,6 @@
+{
+  "adaboost": "aucune",
+  "knn": "aucune",
+  "random_forest": "aucune",
+  "svm": "aucune"
+}

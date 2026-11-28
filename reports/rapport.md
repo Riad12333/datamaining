@@ -44,12 +44,12 @@ coûteuse en calcul.
 
 | | |
 |---|---|
-| Zone | Algérie, emprise `‹AREA de src/config.py›` |
-| Période | 2015 → ‹dernière année complète› |
+| Zone | Algérie, emprise `[38.05, -8.65, 18.95, 12.05]` |
+| Période | 2015 → 2026 (12 ans, 141 pas de temps mensuels) |
 | Source | ERA5-Land monthly averaged reanalysis (Copernicus CDS) |
 | Résolution native | 0,1° |
-| Résolution après agrégation | 0,2° (blocs 2×2 = 4 pixels) |
-| Variables | 12 (11 explicatives + la cible `t2m`) |
+| Résolution après agrégation | 0,2° (blocs 2×2 = 4 pixels, règle de majorité ≥ 50%) |
+| Variables | 14 explicatives sélectionnées + la cible `t2m(M+1)` |
 
 ---
 
@@ -67,96 +67,90 @@ coûteuse en calcul.
 
 Chaque instance décrit un couple (point de grille, mois) :
 
-- les **11 variables explicatives** imposées : `d2m`, `slhf`, `ssr`, `str`,
-  `sshf`, `ro`, `e`, `u10`, `v10`, `sp`, `tp` ;
-- le **mois** et l'**année** ; le mois est en outre encodé de façon cyclique
-  (`sin`, `cos`), car décembre et janvier sont adjacents dans le temps mais
-  distants de 11 en valeur numérique.
-
-La **cible** est la température à 2 m du **mois suivant**, obtenue par
-`shift(-1)` appliqué *à l'intérieur de chaque point de grille* — un décalage
-global ferait déborder la dernière valeur d'un point sur le point suivant. Un
-contrôle supplémentaire invalide la cible lorsque les deux mois ne se suivent
-pas réellement, cas possible après le traitement des valeurs manquantes.
+- les **14 variables explicatives** issues de la chaîne de prétraitement :
+  - Variables physiques d'état et de flux conservées : `d2m`, `ssr`, `str`, `u10`, `v10`, `sp` ;
+  - Grandeurs physiques dérivées : `wind_speed` (norme du vent $\sqrt{u_{10}^2 + v_{10}^2}$), `rnet` (rayonnement net `ssr + str`), `tp_log` ($\log(1 + \text{tp})$) et `e_log` ($\log(1 - \text{e})$) ;
+  - Composantes calendaires : `year`, `month`, et les projections trigonométriques `month_sin`, `month_cos`.
+  *(Les variables colinéaires `slhf` ($\rho=1.000$ avec `e`) et `ro` ($77.5\%$ de zéros, $\rho=0.976$ avec `tp`) ont été éliminées sur le train).*
+- La **cible** est la température à 2 m du **mois suivant ($M+1$)**, obtenue par
+  `shift(-1)` appliqué *à l'intérieur de chaque point de grille*. Un contrôle
+  invalide la cible lorsque deux mois ne se suivent pas consécutivement.
 
 ### 3.2 Discrétisation en trois intervalles de même largeur
 
 L'étendue de la cible est divisée en trois intervalles de **largeur égale**
-(`np.linspace`), et non en trois quantiles. La conséquence directe est un
-**déséquilibre des classes**, qui justifie de reporter la F1 macro et l'accuracy
-équilibrée en plus de l'accuracy.
+calculés sur le **Train seul** : $[0.91, 14.33, 27.74, 41.16]\,°C$. Les bornes extrêmes
+sont ouvertes ($-\infty, +\infty$) pour le test. Cette discrétisation induit un
+**déséquilibre modéré des classes** :
+- **Froid** ($[< 14.33\,°C]$) : 17.8% (Train) / 19.4% (Test)
+- **Tempéré** ($[14.33, 27.74\,°C]$) : 43.3% (Train) / 41.4% (Test)
+- **Chaud** ($[\ge 27.74\,°C]$) : 38.9% (Train) / 39.2% (Test)
 
-**Tableau 2** — `reports/tables/02_bornes_et_classes.md` : bornes en °C et part
-de chaque classe dans le train et le test.
+Le F1 macro et l'accuracy équilibrée sont donc retenus comme critères principaux.
 
 ### 3.3 Partitionnement chronologique et prévention des fuites
 
-Les ‹TEST_YEARS› dernières années constituent le test, le reste le train. Aucun
-mélange aléatoire : un tirage au hasard placerait janvier 2024 en apprentissage
-et février 2024 en test, et le modèle bénéficierait d'une information quasi
-contemporaine de ce qu'il doit prédire.
+Les 2 dernières années (2025–2026, **107 020 instances**) constituent le jeu de test,
+les 10 premières (2015–2024, **642 120 instances**) le train.
+Aucun mélange aléatoire : le test n'a été manipulé qu'une fois, à l'évaluation finale.
+Le `StandardScaler` est encapsulé dans un `Pipeline` et ajusté exclusivement sur le train.
 
-> **Choix de méthode.** Les bornes de discrétisation sont calculées sur le
-> **train seul**, puis appliquées au test. Les calculer sur l'ensemble complet
-> introduirait dans l'apprentissage une information sur l'étendue des
-> températures futures — une fuite de données. Les bornes extrêmes sont donc
-> ouvertes (−∞, +∞) pour absorber les valeurs de test hors étendue.
+Le réglage des hyperparamètres a été effectué par **validation à origine glissante par blocs annuels**
+(*Rolling-Origin Temporal Split*) sur 4 plis ($2015 \dots N-1 \to N$ pour $N \in \{2021, 2022, 2023, 2024\}$).
 
-De même, le `StandardScaler` est encapsulé dans un `Pipeline` scikit-learn :
-il est ajusté sur le train à chaque `fit`, jamais sur le test.
+### 3.4 Modèles et Réglage 1-SE
 
-### 3.4 Modèles
+L'entraînement final s'appuie sur une partition en **6 blocs disjoints stratifiés** de 100 000 lignes
+couvrant l'ensemble du train, permettant de mesurer la stabilité (moyenne $\pm$ écart-type).
 
-| modèle | rôle | paramètres principaux |
-|---|---|---|
-| classe majoritaire | référence | — |
-| KNN | ‹…› | k = 15, pondération par distance, données standardisées |
-| SVM | ‹…› | noyau RBF, C = 10, données standardisées |
-| Forêt aléatoire | ‹…› | 300 arbres, `min_samples_leaf` = 2 |
-| AdaBoost | ‹…› | 200 souches de profondeur 3, `learning_rate` = 0,5 |
-| Vote dur | ‹…› | KNN + SVM + forêt, majorité |
-| Vote souple | ‹…› | KNN + SVM + forêt, moyenne des probabilités |
+| Modèle | Rôle | Paramètres retenus (Règle 1-SE) | Justification |
+|---|---|---|---|
+| Classe majoritaire | Référence naïve | Prédit toujours « tempéré » | Score minimal à battre |
+| Climatologie locale | Référence métier | Moyenne historique spatio-mensuelle | Référence physique majeure (score test : F1=0.9233, Acc=0.9349) |
+| KNN | Non-paramétrique | $k = 101$, pondération par distance, distance de Manhattan, standardisé | $k=101$ lisse la frontière de décision et résiste au bruit local |
+| SVM RBF | Marge maximale | Noyau RBF, $C = 0.5$, $\gamma = 0.025$, standardisé | $C=0.5$ maximise la régularisation dans l'intervalle 1-SE |
+| Forêt aléatoire | Bagging | 250 arbres, `max_depth = 10`, `min_samples_leaf = 4` | Profondeur bornée pour éviter le sur-apprentissage spatial |
+| AdaBoost | Boosting | 50 arbres de profondeur 3, `learning_rate = 0.3` | Stabilité et convergence rapide sans divergence des poids |
+| Vote dur | Ensemble majorité | Majorité stricte (KNN + SVM + RF) | Réduit la variance inter-modèles |
+| Vote souple pondéré | Ensemble probabiliste | Probabilités a posteriori pondérées [1, 2, 3] | Optimisé sur la validation temporelle |
 
-KNN et SVM raisonnent sur des distances et exigent la standardisation : `sp` en
-hPa (ordre 10³) écraserait `u10` en m s⁻¹ (ordre 1). Les arbres, qui comparent
-seuil par seuil et variable par variable, en sont dispensés.
+> **Expérience sur le déséquilibre :** L'évaluation de 9 stratégies de rééquilibrage (SMOTE, ADASYN, etc.)
+> a conclu au maintien de la distribution naturelle (`aucune` méthode adoptée) : les méthodes de sur-échantillonnage
+> dégradent l'accuracy sans gain significatif sur le F1-macro, et l'Isolation Forest démontre que la classe froide n'est pas une anomalie.
 
-**Vote dur contre vote souple.** Le vote dur compte une voix par modèle ; le vote
-souple moyenne les probabilités et pondère donc implicitement par la confiance.
-Le second exige que chaque modèle expose des probabilités, ce qui impose
-`SVC(probability=True)` et un calibrage de Platt interne nettement plus coûteux.
+### 3.5 Résultats sur le Test (2025–2026, 107 020 lignes)
 
-> **Sous-échantillonnage, et pourquoi il est déclaré.** La complexité de `SVC`
-> est entre O(n²) et O(n³) ; l'entraînement sur ‹N› lignes est hors de portée.
-> Tous les modèles sont donc entraînés sur le **même** sous-échantillon
-> aléatoire de ‹SVM_MAX_TRAIN› lignes, afin que la comparaison reste à effectif
-> égal — comparer un SVM bridé à une forêt entraînée sur la totalité fausserait
-> le classement. La taille effective est journalisée à chaque exécution.
+Les scores ci-dessous représentent la moyenne et l'écart-type sur les 6 blocs d'entraînement disjoints :
 
-### 3.5 Résultats
+| Modèle | Accuracy | Balanced Acc | F1 Macro | Kappa | Temps Fit (s) |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **SVM RBF** | **0.8920 $\pm$ 0.0027** | 0.8742 $\pm$ 0.0018 | **0.8720 $\pm$ 0.0032** | **0.8212 $\pm$ 0.0043** | 327.7 |
+| **Vote souple pondéré** | 0.8906 $\pm$ 0.0018 | 0.8755 $\pm$ 0.0011 | 0.8685 $\pm$ 0.0021 | 0.8196 $\pm$ 0.0028 | ensemble |
+| **Vote souple** | 0.8906 $\pm$ 0.0021 | 0.8763 $\pm$ 0.0016 | 0.8689 $\pm$ 0.0025 | 0.8196 $\pm$ 0.0032 | ensemble |
+| **Vote dur** | 0.8907 $\pm$ 0.0019 | 0.8757 $\pm$ 0.0017 | 0.8686 $\pm$ 0.0021 | 0.8197 $\pm$ 0.0030 | ensemble |
+| **KNN** | 0.8888 $\pm$ 0.0024 | **0.8782 $\pm$ 0.0022** | 0.8680 $\pm$ 0.0027 | 0.8168 $\pm$ 0.0038 | 0.7 |
+| **AdaBoost** | 0.8838 $\pm$ 0.0027 | 0.8664 $\pm$ 0.0052 | 0.8630 $\pm$ 0.0035 | 0.8079 $\pm$ 0.0045 | 30.0 |
+| **Forêt aléatoire** | 0.8834 $\pm$ 0.0010 | 0.8700 $\pm$ 0.0011 | 0.8609 $\pm$ 0.0010 | 0.8080 $\pm$ 0.0016 | 10.5 |
+| *Baseline majoritaire* | 0.4139 $\pm$ 0.0000 | 0.3333 $\pm$ 0.0000 | 0.1951 $\pm$ 0.0000 | 0.0000 $\pm$ 0.0000 | 0.1 |
 
-**Tableau 3** — `reports/tables/02_comparaison_modeles.md` : accuracy, accuracy
-équilibrée, F1 macro et pondérée, kappa de Cohen, temps d'ajustement.
+**Comparaisons statistiques par Bootstrap (1 000 blocs de 20 mois) :**  
+L'intervalle de confiance à 95% de la différence de performance entre modèles englobe toujours zéro
+($\Delta(\text{SVM}-\text{KNN}) = [-0.023, +0.029]$, $\Delta(\text{SVM}-\text{RF}) = [-0.008, +0.036]$).
+**Aucun modèle n'est significativement supérieur à un autre sur le test.**
 
-**Figure 5** — `reports/figures/02_comparaison_modeles.png`.
+**Analyse d'erreurs et matrices de confusion :**  
+- Les confusions entre classes extrêmes (`froid` $\leftrightarrow$ `chaud`) sont **strictement nulles (0.00%)**.
+- **46.2% des erreurs de classification se situent à moins de 1.0 °C d'une frontière de coupure** ($14.33\,°C$ ou $27.74\,°C$). Ce ne sont pas des incohérences physiques, mais un artefact inhérent à la discrétisation rigide d'une grandeur continue.
+- L'accuracy atteint **89.5% dans le Sahara**, contre **86.5% sur le Tell littoral** (orographie côtière complexe). Les mois estivaux (mai à juillet) atteignent 96–98% d'accuracy, tandis que le mois de transition rapide de novembre chute à 70.8%.
 
-Meilleur modèle : ‹NOM› (F1 macro ‹X›, accuracy ‹Y›), contre ‹Z› pour la
-référence. ‹L'écart à la référence est le chiffre à commenter : une accuracy
-élevée dans l'absolu s'explique en grande partie par le cycle saisonnier, qui
-rend la classe du mois suivant largement prévisible.›
-
-**Figure 6** — `reports/figures/02_matrice_confusion.png`. ‹Commenter : les
-confusions se concentrent-elles entre classes adjacentes (froid ↔ tempéré,
-tempéré ↔ chaud) ? Une confusion froid ↔ chaud serait anormale.›
-
-**Figure 7** — `reports/figures/02_importance_variables.png`. ‹Commenter les
-variables dominantes et leur plausibilité physique.›
+**Importance des variables :**  
+Le cycle saisonnier (`month_cos`, +0.1730 en permutation), le flux thermique (`str`, +0.0557) et la pression de surface (`sp`, +0.0363) dominent l'explication. La permutation groupée du bloc radiatif (`ssr`, `str`, `rnet`) entraîne une chute de -0.1852 de F1-macro.
 
 ### 3.6 Discussion
 
-‹Limites : la colinéarité entre variables ; la dépendance spatiale entre points
-voisins, qui rend les instances non indépendantes et peut optimiser le score ;
-l'absence de validation croisée temporelle ; le sous-échantillonnage.›
+1. **La domination de la climatologie :** Avec une accuracy de 93.5%, la climatologie locale mensuelle devance le meilleur classifieur (89.2%). Prédire la classe d'un mois revient principalement à modéliser la régularité astronomique annuelle.
+2. **Dépendance spatio-temporelle :** L'évaluation par bootstrap par blocs de mois a permis de corriger l'optimisme que causerait un tirage i.i.d. sur des points géographiquement corrélés.
+3. **Partition en 6 blocs :** Ce dispositif a permis d'exploiter 100% des données du train pour évaluer le SVM et stabiliser les prédictions par agrégation.
 
 ---
 

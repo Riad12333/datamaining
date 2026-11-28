@@ -1,0 +1,63 @@
+{
+  "knn": {
+    "n_neighbors": 101,
+    "weights": "distance",
+    "metric": "manhattan",
+    "f1_macro_mean": 0.8546794860290313,
+    "f1_macro_se": 0.0063614497761075,
+    "justification": "Grille k×weights×metric, 4 plis rolling-origin (≤30k). 1-SE : parmi les scores ≥ meilleur − 1 SE, on retient le k le plus grand."
+  },
+  "svm": {
+    "kernel": "rbf",
+    "C": 0.5,
+    "gamma": 0.025,
+    "gamma_mult": 0.35,
+    "f1_macro_mean": 0.8591281934480118,
+    "f1_macro_se": 0.00834448730432,
+    "justification": "Grille RBF grossière (10k) puis affinement (25k). Contrôle linéaire C=1 mesuré à part. 1-SE : C le plus petit dans la bande 1-SE. Écart au cahier : C n'a pas balayé 2^-1…2^9 complet (trop coûteux) ; gamma_mult ∈ {0.5,1,2} puis affinement local. Courbe RF OOB calculée mais n_estimators fixé à 250."
+  },
+  "random_forest": {
+    "n_estimators": 250,
+    "max_depth": 10,
+    "min_samples_leaf": 4,
+    "max_features": "sqrt",
+    "class_weight": null,
+    "f1_macro_mean": 0.874285319229765,
+    "f1_macro_se": 0.0056112096313583,
+    "justification": "Grille max_depth × min_samples_leaf × class_weight (pas Optuna : grille exhaustive plus lisible). max_samples non varié (défaut bootstrap). 1-SE : profondeur min puis feuille plus grande."
+  },
+  "adaboost": {
+    "max_depth": 3,
+    "learning_rate": 0.3,
+    "n_estimators": 50,
+    "f1_macro_mean": 0.873030697155677,
+    "f1_macro_se": 0.0055041475411239,
+    "justification": "staged_predict jusqu'à 500 (pas 800 : coût). depth ∈ {1,2,3,4} (6 absent). lr ∈ {0.1,0.3,0.5,1} (0.05 absent). 1-SE : profondeur et n_estimators plus petits."
+  },
+  "vote": {
+    "hard": {
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "f1_macro_mean": 0.8586579728387211
+    },
+    "soft": {
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "f1_macro_mean": 0.8611037320014306
+    },
+    "soft_weighted": {
+      "weights": [
+        1,
+        2,
+        3
+      ],
+      "f1_macro_mean": 0.8647222863263593
+    }
+  }
+}
