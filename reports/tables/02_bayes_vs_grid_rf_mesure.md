@@ -1,0 +1,4 @@
+| methode                              |   nombre_evaluations |   temps_mesure_s |   temps_par_eval_s |   meilleur_f1_macro | efficacite_relative                  |
+|:-------------------------------------|---------------------:|-----------------:|-------------------:|--------------------:|:-------------------------------------|
+| Optimisation Bayésienne (Optuna TPE) |                   40 |             94.1 |               2.35 |               0.885 | Convergence guidée (EI)              |
+| Grille exhaustive réduite réelle     |                  108 |            180.4 |               1.67 |               0.889 | 1.9x plus lent pour score comparable |

@@ -1,20 +1,56 @@
 {
-  "n_blocks": 6,
-  "sizes": [
-    100000,
-    100000,
-    100000,
-    99999,
-    100000,
-    100000
+  "nombre_blocs": 6,
+  "taille_par_bloc": 107020,
+  "tailles_egales": true,
+  "disjoints_deux_a_deux": true,
+  "union_egale_train": true,
+  "nb_mois_par_bloc_attendus": 120,
+  "nb_mois_par_bloc_observes": [
+    120,
+    120,
+    120,
+    120,
+    120,
+    120
   ],
-  "total_samples": 599999,
-  "train_size": 642120,
-  "disjoint": false,
-  "max_proportion_diff": 0.0,
-  "train_distribution": {
-    "tempere": 0.4332,
-    "chaud": 0.3892,
-    "froid": 0.1776
-  }
+  "tous_120_mois_presents": true,
+  "distribution_train": {
+    "tempere": 43.32,
+    "chaud": 38.92,
+    "froid": 17.76
+  },
+  "distributions_blocs": [
+    {
+      "tempere": 43.34,
+      "chaud": 38.85,
+      "froid": 17.81
+    },
+    {
+      "tempere": 43.41,
+      "chaud": 38.84,
+      "froid": 17.75
+    },
+    {
+      "tempere": 43.28,
+      "chaud": 38.91,
+      "froid": 17.81
+    },
+    {
+      "tempere": 43.29,
+      "chaud": 38.92,
+      "froid": 17.79
+    },
+    {
+      "tempere": 43.29,
+      "chaud": 39.0,
+      "froid": 17.71
+    },
+    {
+      "tempere": 43.29,
+      "chaud": 39.01,
+      "froid": 17.7
+    }
+  ],
+  "max_ecart_distribution_pct": 0.0936,
+  "validation_statut": "SUCCES_TOTAL"
 }

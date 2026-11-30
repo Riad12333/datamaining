@@ -33,3 +33,4 @@ data/processed/*.nc
 logs/
 *.zip
 data/processed_methodeA/
+data/cache/

@@ -1,0 +1,2 @@
+taille_bloc,n_vecteurs_support,temps_fit_sans_proba_s,temps_fit_sans_proba_min,temps_predict_sans_proba_s,temps_predict_sans_proba_min,temps_fit_avec_proba_s,temps_fit_avec_proba_min,temps_predict_avec_proba_s,temps_predict_avec_proba_min,temps_total_par_bloc_proba_min,depasse_30_minutes,decision_strategie
+107020,26460,130.2,2.17,334.23,5.57,1613.6,26.89,597.9,9.96,36.86,True,SVM_CALIBRATION_PREFIT
