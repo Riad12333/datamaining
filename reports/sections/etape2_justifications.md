@@ -9,8 +9,8 @@
 ## 1. Règle d'or méthodologique : Étancheité du Test et Prévention du Surapprentissage
 
 L'apprentissage supervisé climatique présente des pièges méthodologiques spécifiques que ce protocole traite de façon exhaustive :
-1. **Étancheité absolue du jeu de test (2025–2026) :**  
-   Le jeu de test compte **107 020 instances** (20 mois × 5 351 points de grille) et n'a été utilisé **qu'une seule fois**, à la fin de la chaîne, pour l'évaluation finale. Tout choix d'architecture, réglage d'hyperparamètres ou arbitrage sur le déséquilibre a été réalisé exclusivement sur le jeu d'entraînement (2015–2024, **642 120 instances**).
+1. **Étanchéité méthodologique du jeu de test (2025–2026) :**  
+   Le jeu de test compte **107 020 instances** (20 mois × 5 351 points de grille). Tout choix d'architecture, réglage d'hyperparamètres ou arbitrage sur le déséquilibre est réalisé exclusivement sur la validation interne au train (2015–2024, **642 120 instances**). Le test n'est jamais utilisé pour décider ni guider l'optimisation.
 2. **Proscription absolue de la validation croisée aléatoire (*K-Fold*) :**  
    Mélanger aléatoirement les données entraînerait une double fuite d'information :
    - *Fuite spatiale* : des points voisins au même mois se retrouveraient simultanément dans le train et la validation.
@@ -70,8 +70,8 @@ Une règle de décision a été fixée *a priori* : n'adopter une technique de r
 
 ### Décision finale rigoureuse : `AUCUNE` méthode retenue
 1. **Dégradation des performances globales :** Les méthodes de sur-échantillonnage synthétique (SMOTE, ADASYN) dégradent l'accuracy de 0.5 à 2.4 points et ne procurent aucun gain statistiquement significatif sur le F1-macro.
-2. **Destruction de la topologie physique :** L'interpolation euclidienne entre points voisins dans l'espace des descripteurs crée des instances climatiques physiquement impossibles (ex. forte humidité avec pression désertique et rayonnement estival).
-3. **Preuve par Isolation Forest :** Une détection d'anomalies non supervisée par Isolation Forest sur la classe minoritaire "froid" montre une précision de 40.8% et un rappel de 40.4% : la classe hivernale ne constitue aucunement un ensemble d'anomalies ou de bruit statistique, mais un régime météorologique normal et régulier.
+2. **Hypothèse sur la cohérence physique :** L'interpolation euclidienne linéaire de SMOTE dans l'espace des descripteurs est susceptible de générer des combinaisons artificielles s'écartant des régimes météorologiques réels observés.
+3. **Indice par détection d'anomalies :** Une analyse par Isolation Forest sur la classe minoritaire "froid" montre une précision de 40.8% et un rappel de 40.4%, suggérant que la classe hivernale ne constitue pas un ensemble de valeurs aberrantes, mais un régime météorologique normal et régulier.
 
 ---
 

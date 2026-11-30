@@ -153,9 +153,9 @@ def run_t2(df_long):
     for ax, v in zip(axes.ravel(), vars_all):
         ax.plot(spatial_mean["time"], spatial_mean[v], color="tab:blue", lw=1.5)
         ax.set_title(f"{v} (brut)", fontsize=11, fontweight="bold")
-        ax.axvspan(pd.Timestamp("2022-09-01"), pd.Timestamp("2024-02-01"), color="salmon", alpha=0.25, label="Periode bug ECMWF")
+        ax.axvspan(pd.Timestamp("2022-09-01"), pd.Timestamp("2024-02-01"), color="salmon", alpha=0.25, label="Anomalie d'échelle ECMWF CDS (variables cumulées)")
     axes[0, 0].legend(loc="upper left", fontsize=9)
-    fig.suptitle("Series temporelles mensuelles spatiales brutes (141 mois) — Zone rouge : Bug ECMWF CDS", y=1.01, fontsize=14)
+    fig.suptitle("Séries temporelles mensuelles spatiales brutes (141 mois) — Zone rouge : Anomalie d'échelle ECMWF CDS (variables cumulées)", y=1.01, fontsize=14)
     fig.tight_layout()
     save_fig(fig, "01_series_temporelles_brutes")
     
@@ -370,11 +370,11 @@ def run_t6_t7(clean):
     out["month_sin"] = np.sin(2 * np.pi * out["month"] / 12)
     out["month_cos"] = np.cos(2 * np.pi * out["month"] / 12)
     
-    # Définition des features finales
-    # Features de base retenues (hors slhf et ro) + features extraites + features calendaires
+    # Définition des features finales officielles (14 features : variables disponibles hors slhf/ro/t2m(M) + extraites + calendrier)
     final_features = [
-        "t2m", "d2m", "sp", "u10", "v10", "ssr", "str", "tp_log", "e_log",
-        "wind_speed", "rnet", "month_sin", "month_cos", "year"
+        "d2m", "ssr", "str", "u10", "v10", "sp",
+        "wind_speed", "rnet", "tp_log", "e_log",
+        "year", "month", "month_sin", "month_cos"
     ]
     
     # Suppression des lignes où la cible ou les features sont NaN

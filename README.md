@@ -98,7 +98,7 @@ Discrétisée en 3 classes de **même largeur** calées sur le Train seul : $[0.
 
 **Split chronologique et prévention des fuites** :
 - Train : 2015–2024 (642 120 lignes), Test : 2025–2026 (107 020 lignes).
-- Le jeu de test n'est touché qu'une seule fois à la fin.
+- Le jeu de test est strictement réservé à l'évaluation finale et n'intervient dans aucune décision méthodologique.
 - Réglage des hyperparamètres par **validation à origine glissante par années** (*Rolling-Origin Temporal Split* 2021..2024 sur 4 plis).
 
 **Méthodologie rigoureuse** :

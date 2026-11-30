@@ -1,0 +1,34 @@
+{
+  "knn": {
+    "n_neighbors": 51,
+    "weights": "uniform",
+    "metric": "manhattan",
+    "f1_macro_mean": 0.8652193755983688,
+    "f1_macro_std": 0.0074834614008548,
+    "f1_macro_se": 0.0023664782808655
+  },
+  "svm": {
+    "kernel": "rbf",
+    "C": 0.5,
+    "gamma": 0.0357,
+    "gamma_mult": 0.5,
+    "f1_macro_mean": 0.8406519053109912,
+    "f1_macro_std": 0.0020337460358282,
+    "f1_macro_se": 0.0006431269655555
+  },
+  "random_forest": {
+    "n_estimators": 200,
+    "max_depth": 10,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt",
+    "f1_macro_mean": 0.8850680669600219
+  },
+  "adaboost": {
+    "n_estimators": 150,
+    "learning_rate": 0.102,
+    "max_depth": 3,
+    "f1_macro_mean": 0.8852564153096752
+  },
+  "n_samples": 20000,
+  "n_repeats": 10
+}

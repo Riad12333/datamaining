@@ -58,4 +58,4 @@ Voici comment relier chaque fichier généré à l'argumentation devant la prof 
 
 ### Q5. « Quels sont les fichiers finaux générés pour la suite ? »
 > **Réponse :**  
-> *« Dans `data/processed/` : `train.parquet` (642 120 lignes), `test.parquet` (107 020 lignes), `scaler.joblib` et `features.json` contenant les 12 features prêtes pour les algorithmes supervisés de l'Étape 2. »*
+> *« Dans `data/processed/` : `train.parquet` (642 120 lignes), `test.parquet` (107 020 lignes), `scaler.joblib` et `features.json` contenant les 14 features prêtes pour les algorithmes supervisés de l'Étape 2. »*
