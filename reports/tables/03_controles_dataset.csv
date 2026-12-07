@@ -1,0 +1,2 @@
+nb_lignes,nb_points,nb_annees,annees,nb_nan,nb_doublons_point_annee,meme_ensemble_de_points,lignes_par_annee,nb_features_A,nb_features_ABC,nb_features_A_Ct2m,features_ecart_type_nul,annee_exclue_incomplete
+58861,5351,11,2015-2025,0,0,True,5351,24,36,30,,2026

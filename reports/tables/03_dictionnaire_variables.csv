@@ -1,0 +1,39 @@
+nom,formule,unite,groupe,sens
+t2m_01,t2m du mois 01 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_02,t2m du mois 02 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_03,t2m du mois 03 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_04,t2m du mois 04 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_05,t2m du mois 05 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_06,t2m du mois 06 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_07,t2m du mois 07 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_08,t2m du mois 08 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_09,t2m du mois 09 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_10,t2m du mois 10 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_11,t2m du mois 11 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_12,t2m du mois 12 de l'année,°C,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+t2m_amplitude,max(t2m_01..t2m_12) - min(t2m_01..t2m_12),°C,B,Contraste saisonnier intra-annuel.
+t2m_anom,moyenne(t2m_01..12) - normale du point (moyenne des moyennes annuelles 2015-2019),°C,C,Écart de l'année à la normale locale 2015-2019.
+t2m_anom_mm3,"moyenne de anom sur la fenêtre de 3 ans finissant à l'année courante (1 an en 2015, 2 ans en 2016)",°C,C,"Signal d'anomalie lissé, aligné en fin de fenêtre."
+t2m_delta_an,moyenne annuelle(Y) - moyenne annuelle(Y-1) ; 0 en 2015 (pas d'année précédente),°C,C,"Le 0 de 2015 est une convention, pas une stagnation mesurée."
+t2m_pente_cum,pente OLS des moyennes annuelles du point de 2015 à l'année courante ; 0 en 2015 et 2016,°C/an,C,Une ou deux années ne donnent pas une pente stable : 2015 et 2016 sont fixées à 0.
+str_01,str du mois 01 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_02,str du mois 02 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_03,str du mois 03 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_04,str du mois 04 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_05,str du mois 05 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_06,str du mois 06 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_07,str du mois 07 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_08,str du mois 08 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_09,str du mois 09 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_10,str du mois 10 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_11,str du mois 11 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_12,str du mois 12 de l'année,W m-2,A,"Profil mensuel de l'année. Pas de latitude, longitude ni year."
+str_amplitude,max(str_01..str_12) - min(str_01..str_12),W m-2,B,Contraste saisonnier intra-annuel.
+str_anom,moyenne(str_01..12) - normale du point (moyenne des moyennes annuelles 2015-2019),W m-2,C,Écart de l'année à la normale locale 2015-2019.
+str_anom_mm3,"moyenne de anom sur la fenêtre de 3 ans finissant à l'année courante (1 an en 2015, 2 ans en 2016)",W m-2,C,"Signal d'anomalie lissé, aligné en fin de fenêtre."
+str_delta_an,moyenne annuelle(Y) - moyenne annuelle(Y-1) ; 0 en 2015 (pas d'année précédente),W m-2,C,"Le 0 de 2015 est une convention, pas une stagnation mesurée."
+str_pente_cum,pente OLS des moyennes annuelles du point de 2015 à l'année courante ; 0 en 2015 et 2016,W m-2/an,C,Une ou deux années ne donnent pas une pente stable : 2015 et 2016 sont fixées à 0.
+t2m_anom_hiver,"moyenne(t2m_12, t2m_01, t2m_02) - normale hiver du point (2015-2019)",°C,C,"Hiver = mois 12, 1 et 2 de la même année civile (décembre 2014 n'est pas dans le jeu)."
+t2m_anom_ete,"moyenne(t2m_06, t2m_07, t2m_08) - normale été du point (2015-2019)",°C,C,Écart de l'été (juin-août) à la normale d'été 2015-2019.
+t2m_derive,pente OLS des moyennes annuelles t2m de 2015 à 2025 (constante par point),°C/an,hors clustering,"Fichier derive_long_terme.parquet, utile pour une carte. Absente du jeu de clustering."
+str_derive,pente OLS des moyennes annuelles str de 2015 à 2025 (constante par point),W m-2/an,hors clustering,Fichier derive_long_terme.parquet. Absente du jeu de clustering.

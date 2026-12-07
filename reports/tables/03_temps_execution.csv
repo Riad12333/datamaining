@@ -1,0 +1,9 @@
+etape,temps_s
+Phase 2 (choix k / sensibilité),66.52
+Phase 3 - K-Means (11 ans),1.03
+Phase 3 - AGNES Ward (11 ans),9.47
+Phase 3 - DBSCAN ACP (11 ans),43.83
+Phase 3 - AutoEncoder-KMeans (11 ans),123.08
+Phase 4 - Ablation groupes,41.52
+Phase 5 - Évolution & cartes,5.86
+Total pipeline Étape 3,567.84

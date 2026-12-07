@@ -1,0 +1,2 @@
+algo,cluster_plus_chaud,pente_part_chaud_par_an,ic95_bas,ic95_haut,p_value_pente,r2_pente,part_vers_cluster_plus_chaud_2015_2025,part_vers_cluster_plus_froid_2015_2025,part_stable_2015_2025,lat_frontiere_chaud_p95_2015,lat_frontiere_chaud_p95_2025,note
+kmeans,3,0.00470600227654984,-0.004788257928015484,0.014200262481115163,0.29119420781883476,0.12257330292150967,0.21285740982993834,0.1833302186507195,0.6038123715193422,27.249999999999854,29.449999999999886,Série courte (11 années) : interpréter la pente avec prudence.
