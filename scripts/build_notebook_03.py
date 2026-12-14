@@ -140,12 +140,20 @@ def build_notebook() -> dict:
         "display(Markdown('### Ablation des groupes (A, A+B+C, A+C_t2m et variantes pondérées/ACP) :'))",
         "display(abl.round(4))",
         "",
+        "pca_res = pd.read_csv(C.TABLES / '03_pca_comparaison_resume.csv')",
+        "display(Markdown('### Comparaison Avec vs Sans PCA (2 algorithmes : K-Means et AGNES Ward, 11 années) :'))",
+        "display(pca_res.round(4))",
+        "pca_yr = pd.read_csv(C.TABLES / '03_pca_comparaison_par_annee.csv')",
+        "display(Markdown('#### Détail sur 2 années représentatives (2020 et 2025) :'))",
+        "display(pca_yr[pca_yr['year'].isin([2020, 2025])].round(4))",
+        "display(Image(filename=str(C.FIGURES / '03_pca_comparaison.png')))",
+        "",
         "timings = pd.read_csv(C.TABLES / '03_temps_execution.csv')",
         "display(Markdown('### Temps d exécution mesurés :'))",
         "display(timings)",
     ]))
     cells.append(create_cell("markdown", [
-        "**Interprétation et limites :** Dans l'espace commun 36D, **K-Means** offre le meilleur compromis compacité/séparation, stabilité inter-graines et rapidité. DBSCAN présente une silhouette optimiste (car `eps` est choisi par maximisation de la silhouette) tout en laissant une part de bruit. Si l'ARI entre `A` et `A+B+C` est élevé, les profils saisonniers dominent la géométrie brute (d'où le test de pondération du groupe C et d'ACP sur A).",
+        "**Interprétation et limites :** Dans l'espace commun 36D, **K-Means** offre le meilleur compromis compacité/séparation, stabilité inter-graines et rapidité. DBSCAN présente une silhouette optimiste (car `eps` est choisi par maximisation de la silhouette) tout en laissant une part de bruit. La comparaison **Avec vs Sans PCA (95 % de variance → 4–5 composantes)** montre que K-Means conserve une partition quasi identique (ARI ≈ 0,98–0,99) avec une meilleure séparation dans l'espace PCA et un gain de temps ; AGNES bénéficie aussi de la PCA en espace réduit mais est plus sensible aux petites perturbations de distance (ARI ≈ 0,65–0,87).",
     ]))
 
     # Section 5 : Phase 5 — Évolution sur la décennie

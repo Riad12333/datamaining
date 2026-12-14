@@ -988,6 +988,85 @@ def run_ablation_groups(profiles: pd.DataFrame | None = None, k: int = C.N_CLUST
     return df_ab
 
 
+def run_pca_comparison(
+    profiles: pd.DataFrame | None = None,
+    k: int = C.N_CLUSTERS,
+    groups: str = "A+B+C",
+    pca_variance: float = 0.95,
+) -> pd.DataFrame:
+    """Compare K-Means et AGNES (Ward) sans PCA (36D) vs avec PCA (variance retenue)."""
+    import time
+    from sklearn.cluster import AgglomerativeClustering, KMeans
+    from sklearn.decomposition import PCA
+    from sklearn.metrics import adjusted_rand_score
+    from sklearn.preprocessing import StandardScaler
+
+    if profiles is None:
+        profiles = pd.read_parquet(C.FILE_UNSUPERVISED)
+
+    cols = feature_columns(profiles, groups)
+    X_all = StandardScaler().fit_transform(profiles[cols])
+    n_orig = X_all.shape[1]
+
+    rows = []
+    for year, idx in profiles.groupby("year").groups.items():
+        y_int = int(year)
+        X = X_all[idx]
+
+        pca = PCA(n_components=pca_variance, random_state=C.RANDOM_STATE)
+        Z = pca.fit_transform(X)
+        n_pca = int(pca.n_components_)
+        var_exp = float(pca.explained_variance_ratio_.sum())
+
+        # 1. K-Means sans PCA vs avec PCA
+        t0 = time.perf_counter()
+        km_raw = KMeans(n_clusters=k, n_init=10, random_state=C.RANDOM_STATE).fit(X)
+        t_km_raw = time.perf_counter() - t0
+
+        t0 = time.perf_counter()
+        km_pca = KMeans(n_clusters=k, n_init=10, random_state=C.RANDOM_STATE).fit(Z)
+        t_km_pca = time.perf_counter() - t0
+
+        ari_km = float(adjusted_rand_score(km_raw.labels_, km_pca.labels_))
+
+        # 2. AGNES (Ward) sans PCA vs avec PCA
+        t0 = time.perf_counter()
+        ag_raw = AgglomerativeClustering(n_clusters=k, linkage="ward").fit_predict(X)
+        t_ag_raw = time.perf_counter() - t0
+
+        t0 = time.perf_counter()
+        ag_pca = AgglomerativeClustering(n_clusters=k, linkage="ward").fit_predict(Z)
+        t_ag_pca = time.perf_counter() - t0
+
+        ari_ag = float(adjusted_rand_score(ag_raw, ag_pca))
+
+        configs = [
+            ("kmeans", "sans_PCA_36D", km_raw.labels_, X, n_orig, 1.0, float(km_raw.inertia_), 1.0, t_km_raw),
+            ("kmeans", "avec_PCA_eval_PCA", km_pca.labels_, Z, n_pca, var_exp, float(km_pca.inertia_), ari_km, t_km_pca),
+            ("kmeans", "avec_PCA_eval_36D", km_pca.labels_, X, n_pca, var_exp, np.nan, ari_km, t_km_pca),
+            ("agnes", "sans_PCA_36D", ag_raw, X, n_orig, 1.0, np.nan, 1.0, t_ag_raw),
+            ("agnes", "avec_PCA_eval_PCA", ag_pca, Z, n_pca, var_exp, np.nan, ari_ag, t_ag_pca),
+            ("agnes", "avec_PCA_eval_36D", ag_pca, X, n_pca, var_exp, np.nan, ari_ag, t_ag_pca),
+        ]
+        for algo, variante, lab, space, ndim, vexp, inertie, ari_ref, dt in configs:
+            sc = score(space, lab)
+            rows.append({
+                "year": y_int,
+                "algo": algo,
+                "variante": variante,
+                "n_dims": ndim,
+                "variance_expliquee": vexp,
+                "inertie": inertie,
+                "silhouette": sc["silhouette"],
+                "davies_bouldin": sc["davies_bouldin"],
+                "calinski": sc["calinski"],
+                "ari_vs_sans_pca": ari_ref,
+                "temps_s": dt,
+            })
+
+    return pd.DataFrame(rows)
+
+
 def consecutive_transitions_and_ari(labels: pd.DataFrame, algo: str = "kmeans") -> tuple[pd.DataFrame, pd.DataFrame]:
     """Phase 5 : stabilité ARI et part de changement entre années consécutives t -> t+1."""
     from sklearn.metrics import adjusted_rand_score

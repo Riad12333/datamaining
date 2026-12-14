@@ -187,6 +187,61 @@ def plot_phase4_comparisons(scores_df: pd.DataFrame, summary_df: pd.DataFrame) -
     plt.close(fig)
 
 
+def plot_phase4_pca(pca_df: pd.DataFrame) -> None:
+    """Compare K-Means et AGNES sans PCA (36D) vs avec PCA (95 % variance)."""
+    order_var = ["sans_PCA_36D", "avec_PCA_eval_PCA", "avec_PCA_eval_36D"]
+    labels_var = ["Sans PCA\n(36D)", "Avec PCA\n(éval. PCA)", "Avec PCA\n(éval. 36D)"]
+    algos = ["kmeans", "agnes"]
+
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.4))
+    width = 0.35
+    x = np.arange(len(order_var))
+
+    for ax, metric, title in (
+        (axes[0], "silhouette", "Silhouette (plus haut = mieux)"),
+        (axes[1], "davies_bouldin", "Davies-Bouldin (plus bas = mieux)"),
+        (axes[2], "calinski", "Calinski-Harabasz (plus haut = mieux)"),
+    ):
+        for j, algo in enumerate(algos):
+            sub = pca_df[pca_df["algo"] == algo]
+            means = [sub[sub["variante"] == v][metric].mean() for v in order_var]
+            stds = [sub[sub["variante"] == v][metric].std() for v in order_var]
+            offset = (j - 0.5) * width
+            ax.bar(x + offset, means, width, yerr=stds, capsize=3, label=algo.upper())
+        ax.set_xticks(x, labels_var)
+        ax.set_title(title)
+        ax.grid(True, axis="y", alpha=0.3)
+        ax.legend(fontsize=8)
+
+    fig.suptitle("Phase 4 — Impact de la PCA (95 % variance) sur K-Means et AGNES (2015–2025)", fontsize=12, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(C.FIGURES / "03_pca_comparaison.png", dpi=160)
+    plt.close(fig)
+
+
+def run_and_save_pca(profiles: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Exécute la comparaison Avec vs Sans PCA pour K-Means et AGNES et sauvegarde tables + figure."""
+    pca_df = cl.run_pca_comparison(profiles, k=C.N_CLUSTERS, groups="A+B+C", pca_variance=0.95)
+    pca_df.to_csv(C.TABLES / "03_pca_comparaison_par_annee.csv", index=False)
+    pca_summary = (
+        pca_df.groupby(["algo", "variante"], as_index=False)
+        .agg(
+            n_dims_mean=("n_dims", "mean"),
+            variance_expliquee_mean=("variance_expliquee", "mean"),
+            inertie_mean=("inertie", "mean"),
+            silhouette_mean=("silhouette", "mean"),
+            silhouette_std=("silhouette", "std"),
+            davies_bouldin_mean=("davies_bouldin", "mean"),
+            calinski_mean=("calinski", "mean"),
+            ari_vs_sans_pca_mean=("ari_vs_sans_pca", "mean"),
+            temps_s_mean=("temps_s", "mean"),
+        )
+    )
+    pca_summary.to_csv(C.TABLES / "03_pca_comparaison_resume.csv", index=False)
+    plot_phase4_pca(pca_df)
+    return pca_df, pca_summary
+
+
 def plot_phase5_evolution(
     profiles: pd.DataFrame,
     labels: pd.DataFrame,
@@ -309,6 +364,7 @@ def write_section_report(
     seasonal_df: pd.DataFrame,
     evo_df: pd.DataFrame,
     timings_df: pd.DataFrame,
+    pca_summary: pd.DataFrame | None = None,
 ) -> None:
     """Écrit reports/sections/03_clustering.md en insérant uniquement les valeurs des CSV."""
     (ROOT / "reports" / "sections").mkdir(parents=True, exist_ok=True)
@@ -317,6 +373,13 @@ def write_section_report(
     r_k4 = k_ann.loc[C.N_CLUSTERS]
     mig = mig_df.iloc[0]
     ari_a_abc = float(ablation_summary.loc[ablation_summary["jeu_variables"] == "A+B+C", "ari_vs_A_mean"].iloc[0])
+    pca_block = ""
+    if pca_summary is not None and len(pca_summary):
+        pca_block = (
+            "\n### Comparaison Avec vs Sans PCA (K-Means et AGNES Ward, 95 % variance)\n"
+            + pca_summary.to_markdown(index=False)
+            + "\n"
+        )
 
     # Caractéristiques physiques des clusters
     cluster_desc_lines = []
@@ -362,6 +425,7 @@ def write_section_report(
 ### Ablation des groupes de variables (`A`, `A+B+C`, `A+C_t2m`)
 - ARI moyen entre `A` (mensuelles seules) et `A+B+C` : **{ari_a_abc:.4f}**.
 {ablation_summary.to_markdown(index=False)}
+{pca_block}
 
 ## 5. Évolution sur la Décennie 2015–2025 (Phase 5 — K-Means)
 - Part moyenne des points changeant de cluster d'une année à l'autre : **{stab_ann['part_changement'].mean()*100:.2f} %** (ARI consécutif moyen = **{stab_ann['ari_consecutif'].mean():.4f}**).
@@ -387,6 +451,30 @@ def main() -> None:
 
     profiles = pd.read_parquet(C.FILE_UNSUPERVISED)
     ctrl = pd.read_csv(C.TABLES / "03_controles_dataset.csv")
+
+    if "--pca-only" in sys.argv:
+        _, pca_summary = run_and_save_pca(profiles)
+        df_k = pd.read_csv(C.TABLES / "03_choix_k.csv")
+        sens_k = pd.read_csv(C.TABLES / "03_sensibilite_k.csv")
+        coph_df = pd.read_csv(C.TABLES / "03_agnes_linkage_cophenet.csv")
+        dbscan_df = pd.read_csv(C.TABLES / "03_dbscan_params_par_annee.csv")
+        ae_df = pd.read_csv(C.TABLES / "03_ae_diagnostics.csv")
+        summary_df = pd.read_csv(C.TABLES / "03_scores_moyens.csv")
+        ablation_summary = pd.read_csv(C.TABLES / "03_ablation_resume.csv")
+        stab_ann = pd.read_csv(C.TABLES / "03_stabilite_annuelle.csv")
+        mig_df = pd.read_csv(C.TABLES / "03_indicateurs_migration.csv")
+        seasonal_df = pd.read_csv(C.TABLES / "03_courbes_saisonnieres_clusters.csv")
+        evo_abc = pd.read_csv(C.TABLES / "03_evolution_clusters.csv")
+        timings_df = pd.read_csv(C.TABLES / "03_temps_execution.csv")
+        write_section_report(
+            ctrl=ctrl, df_k=df_k, sens_k=sens_k, coph_df=coph_df,
+            dbscan_df=dbscan_df, ae_df=ae_df, summary_df=summary_df,
+            ablation_summary=ablation_summary, stab_ann=stab_ann, mig_df=mig_df,
+            seasonal_df=seasonal_df, evo_df=evo_abc, timings_df=timings_df,
+            pca_summary=pca_summary,
+        )
+        print(f"[PCA only] terminé en {time.perf_counter() - t_start:.1f}s !")
+        return
 
     # Phase 2
     t0 = time.perf_counter()
@@ -448,6 +536,7 @@ def main() -> None:
         )
     )
     ablation_summary.to_csv(C.TABLES / "03_ablation_resume.csv", index=False)
+    _, pca_summary = run_and_save_pca(profiles)
     t_ablation = time.perf_counter() - t_abl0
     print(f"[Phase 4 Ablation] terminée en {t_ablation:.1f}s")
 
@@ -519,6 +608,7 @@ def main() -> None:
         seasonal_df=seasonal_df,
         evo_df=evo_abc,
         timings_df=timings_df,
+        pca_summary=pca_summary,
     )
     print(f"Étape 3 complète terminée en {time.perf_counter() - t_start:.1f}s !")
 

@@ -52,6 +52,17 @@
 | A+C_t2m         |           30 |          0.342816 |               1.08418 |         5117.12 |        0.725445 |
 | ACP4_A_plus_C   |           14 |          0.345891 |               1.0661  |         5151.27 |        0.785499 |
 
+### Comparaison Avec vs Sans PCA (K-Means et AGNES Ward, 95 % variance)
+| algo   | variante          |   n_dims_mean |   variance_expliquee_mean |   inertie_mean |   silhouette_mean |   silhouette_std |   davies_bouldin_mean |   calinski_mean |   ari_vs_sans_pca_mean |   temps_s_mean |
+|:-------|:------------------|--------------:|--------------------------:|---------------:|------------------:|-----------------:|----------------------:|----------------:|-----------------------:|---------------:|
+| agnes  | avec_PCA_eval_36D |       4.72727 |                  0.960648 |          nan   |          0.299499 |        0.021834  |               1.16904 |         3871.8  |               0.724959 |      0.509558  |
+| agnes  | avec_PCA_eval_PCA |       4.72727 |                  0.960648 |          nan   |          0.323149 |        0.0211058 |               1.09413 |         4371.62 |               0.724959 |      0.509558  |
+| agnes  | sans_PCA_36D      |      36       |                  1        |          nan   |          0.290541 |        0.0197022 |               1.20513 |         3867.81 |               1        |      0.691981  |
+| kmeans | avec_PCA_eval_36D |       4.72727 |                  0.960648 |          nan   |          0.333433 |        0.0141528 |               1.10677 |         4253.81 |               0.97928  |      0.0277887 |
+| kmeans | avec_PCA_eval_PCA |       4.72727 |                  0.960648 |        39879.1 |          0.359518 |        0.014276  |               1.03302 |         4852.94 |               0.97928  |      0.0277887 |
+| kmeans | sans_PCA_36D      |      36       |                  1        |        45533.4 |          0.332901 |        0.0143643 |               1.10768 |         4254.88 |               1        |      0.293595  |
+
+
 ## 5. Évolution sur la Décennie 2015–2025 (Phase 5 — K-Means)
 - Part moyenne des points changeant de cluster d'une année à l'autre : **18.55 %** (ARI consécutif moyen = **0.6724**).
 - Entre 2015 et 2025 : **21.29 %** des points ont basculé vers un cluster plus chaud, **18.33 %** vers un cluster plus froid, et **60.38 %** sont restés stables.
@@ -69,11 +80,11 @@
 3. **Temps d'exécution mesurés** :
 | etape                                 |   temps_s |
 |:--------------------------------------|----------:|
-| Phase 2 (choix k / sensibilité)       |     66.52 |
-| Phase 3 - K-Means (11 ans)            |      1.03 |
-| Phase 3 - AGNES Ward (11 ans)         |      9.47 |
-| Phase 3 - DBSCAN ACP (11 ans)         |     43.83 |
-| Phase 3 - AutoEncoder-KMeans (11 ans) |    123.08 |
-| Phase 4 - Ablation groupes            |     41.52 |
-| Phase 5 - Évolution & cartes          |      5.86 |
-| Total pipeline Étape 3                |    567.84 |
+| Phase 2 (choix k / sensibilité)       |     75.27 |
+| Phase 3 - K-Means (11 ans)            |      0.63 |
+| Phase 3 - AGNES Ward (11 ans)         |      7.5  |
+| Phase 3 - DBSCAN ACP (11 ans)         |     38.08 |
+| Phase 3 - AutoEncoder-KMeans (11 ans) |     93.93 |
+| Phase 4 - Ablation groupes            |     31.78 |
+| Phase 5 - Évolution & cartes          |      3.27 |
+| Total pipeline Étape 3                |    447.29 |
