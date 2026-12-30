@@ -11,3 +11,5 @@ jupyterlab>=4.2
 tabulate>=0.9
 imbalanced-learn>=0.14
 optuna>=4.0
+scipy>=1.14
+torch>=2.5

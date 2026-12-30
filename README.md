@@ -109,53 +109,34 @@ Discrétisée en 3 classes de **même largeur** calées sur le Train seul : $[0.
 5. **Résultats test** : SVM RBF (Acc=0.8920, F1=0.8720), Vote souple pondéré (Acc=0.8906, F1=0.8685), KNN (Acc=0.8888, F1=0.8680), AdaBoost (Acc=0.8838, F1=0.8630), RF (Acc=0.8834, F1=0.8609).
 6. **Évaluation avancée** : Bootstrap par blocs de 20 mois (1 000 réplications) démontrant que les écarts inter-modèles ne sont pas statistiquement significatifs à 95% ; découverte que **46.2% des erreurs sont à moins de 1.0 °C d'une borne de discrétisation** (artefact du découpage en 3 classes).
 
-## Étape 3 — Clustering
+## Étape 3 — Apprentissage non supervisé
 
-`src/clustering.py` · `notebooks/03_clustering.ipynb`
+`src/clustering.py` · `src/etape3_tuning.py` · `src/etape3_phase2.py` · `src/etape3_phase3.py` · `src/etape3_phase4.py` · `src/style.py` · `notebooks/03_clustering.ipynb`
 
-**Instance** : un couple (année, point de grille). Les couples incomplets (moins
-de 12 mois) sont écartés.
+**Instance** : un couple `(latitude, longitude, year)` sur les 11 années complètes **2015–2025** (`5 351` points × `11` ans = `58 861` lignes ; `2026` exclue car arrêtée en septembre). `latitude`, `longitude` et `year` n'entrent jamais dans le clustering.
 
-| groupe | colonnes |
-|---|---|
-| valeurs mensuelles | `t2m_01`…`t2m_12`, `str_01`…`str_12` |
-| tendance intra-annuelle | `_mean`, `_std`, `_amplitude`, `_pente` (pente OLS sur les 12 mois) |
-| tendance long terme | `_anomalie` (écart à la normale du point, calculée sur les `BASELINE_YEARS` premières années), `_derive` (pente des moyennes annuelles du point sur toute la période) |
+**Jeux de variables** :
+- **Jeu A** (24 variables) : profils mensuels `t2m_01..12`, `str_01..12` ;
+- **Jeu A+B+C** (36 variables) : A + amplitudes intra-annuelles (B) + anomalies/pentes cumulées par rapport à 2015–2019 (C).
 
-**Algorithmes**, appliqués **année par année** : K-Means, AGNES (agglomératif,
-lien de Ward), DBSCAN, et AutoEncoder + K-Means. L'auto-encodeur est un
-`MLPRegressor` à goulot `(32, b, 32)` entraîné à reconstruire son entrée ; le
-K-Means tourne ensuite sur la couche goulot.
+**Protocole (Phases 1 à 5)** :
+1. **Phase 1 — Réglage (2015 fraîche & 2021 chaude, hors bug ECMWF)** : K-Means (`k=4`, `k-means++`, `n_init=10`), AGNES (`ward`, `k=4`, seul linkage non dégénéré), DBSCAN (`min_samples=40`, `eps` par **DBCV** + contraintes de validité, sans utiliser Silhouette), AutoEncoder-KMeans PyTorch (`(32,)`, goulot `10`, 5 graines, courbes train/val).
+2. **Phase 2 — Comparaison avec et sans ACP** (`sans ACP`, `90 %`, `95 %`, `99 %`) : goulot AE toujours `< dim_entree` ; toutes les métriques (Silhouette, Davies-Bouldin, Calinski-Harabasz, Dunn, DBCV, inertie, stabilité graines/sous-échantillons 80 %, cohérence spatiale 8 voisins) calculées dans l'espace commun standardisé à 36 variables.
+3. **Phase 3 — Choix argumenté** : règle écrite a priori (`reports/tables/03_03_regle_decision.md`), filtres d'éligibilité, rang moyen sur 8 métriques et test de robustesse *Leave-One-Metric-Out*.
+4. **Phase 4 — Évolution 2015–2025** : comparaison **A seul vs A+B+C** et **Vue 1 (appariement hongrois annuel) vs Vue 2 (référence fixe 2015–2019)**, matrices de transition, cartes et tendances Theil-Sen / Mann-Kendall.
+5. **Phase 5 — Charte graphique unique** (`src/style.py`, 300 dpi, virgule décimale, `data/dz.json`).
 
-Deux choix nécessaires à l'analyse d'évolution :
+**Commandes Étape 3 dans l'ordre** :
 
-- la **standardisation est globale**, pas par année, sinon les clusters d'années
-  différentes ne sont pas comparables ;
-- les **étiquettes sont renumérotées** par température moyenne croissante
-  (`_canonical`), sinon elles sont arbitraires à chaque exécution et la matrice
-  de transition n'a aucun sens.
+```bash
+python scripts/run_etape3_complet.py
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_clustering.ipynb
+python scripts/verify_etape3.py
+```
 
-**Choix de `eps` pour DBSCAN** : balayage des centiles de la courbe des
-k-distances, en retenant le `eps` qui maximise la silhouette sous contrainte de
-bruit (`DBSCAN_MAX_NOISE`) ; repli sur le `eps` le moins bruité donnant au moins
-deux groupes, puis sur le `eps` médian. DBSCAN tourne dans l'espace réduit par
-ACP (95 % de variance) : les densités perdent leur sens en grande dimension.
+*(Durée mesurée du pipeline complet avec réglage PyTorch 5 graines : ~30 min ; Phase 2–5 seules : ~6 min).*
 
-> **Lecture de DBSCAN.** DBSCAN ne cherche pas `k` groupes, il cherche des zones
-> denses séparées par du vide. Sur un nuage qui est un continuum — ce qui est le
-> cas du jeu de substitution, un gradient nord-sud régulier — il renvoie une ou
-> deux classes et beaucoup de bruit. Ce n'est pas un échec du code : c'est le
-> résultat, à rapporter tel quel. Comparer sa silhouette à celle de K-Means a
-> peu de sens, les deux ne répondent pas à la même question.
-
-**Métriques** : silhouette, Calinski-Harabasz, Davies-Bouldin, nombre de
-clusters, part de bruit.
-
-**Évolution sur la décennie** : effectif, part, température moyenne et anomalie
-de chaque cluster année par année (`evolution`), et matrice de transition des
-points entre la première et la dernière année (`transitions`).
-
-Sorties : `data/processed/unsupervised.parquet`, `data/processed/clusters_by_year.parquet`.
+Index complet des figures et tableaux du rapport : [`reports/INDEX.md`](reports/INDEX.md).
 
 ## Docker
 

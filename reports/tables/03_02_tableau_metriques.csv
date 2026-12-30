@@ -1,0 +1,10 @@
+metrique,ce_quelle_mesure,meilleur_score_observe,biais_observe
+Silhouette,Compacité intra-cluster vs séparation au voisin le plus proche,"DBSCAN (0,508), suivi de K-Means (0,331)","Favorise DBSCAN (2 clusters seulement, 10,3 % bruit exclu, plus petit cluster 2,6 %)."
+Davies-Bouldin,Rapport dispersion intra-cluster / distance entre centroïdes (plus bas = meilleur),"DBSCAN (0,490), suivi de K-Means (1,110)","Favorise les partitions à 2 clusters bien séparés (DBSCAN, bruit exclu)."
+Calinski-Harabasz,Ratio variance inter-clusters / variance intra-cluster,"K-Means (4706,5), suivi de AGNES (4323,7)","Favorise les partitions sphériques à k=4 (K-Means, AGNES) ; pénalise DBSCAN."
+Indice de Dunn,Distance minimale inter-clusters rapportée au diamètre maximal,"DBSCAN (0,087), suivi de AGNES (0,015)","Favorise DBSCAN (2 clusters, bruit exclu) ; très faible sur continuum 36D (≤ 0,015 à k=4)."
+DBCV,Séparation en densité (MST de joignabilité mutuelle),"DBSCAN (0,460), suivi de K-Means (-0,682)",Favorise DBSCAN ; négatif pour les partitions Voronoi (K-Means/AGNES/AE) sur continuum 36D.
+Inertie (36D),Somme des carrés intra-cluster dans l'espace 36D (non définie pour DBSCAN),"K-Means (38942,9), suivi de AGNES (41522,6)",Optimisée directement par K-Means ; non définie si points de bruit exclus.
+ARI graines,Reproductibilité face aux tirages aléatoires initiaux,"AGNES (1,000), suivi de DBSCAN (1,000)","Donne 1,000 d'office aux algorithmes déterministes (AGNES, DBSCAN)."
+ARI sous-échantillons 80 %,Stabilité de la partition face aux perturbations d'échantillonnage,"K-Means (0,987), suivi de DBSCAN (0,856)",Pénalise AGNES (sensible aux fusions locales) et AE-KMeans (entraînement stochastique).
+Cohérence spatiale (8 voisins),Continuité géographique indépendante (lat/lon absents des entrées),"AE-KMeans (0,959), suivi de K-Means (0,956)",Pénalise DBSCAN dès que des points isolés sont classés en bruit (-1).

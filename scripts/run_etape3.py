@@ -479,11 +479,8 @@ def main() -> None:
     # Phase 2
     t0 = time.perf_counter()
     choix_k_path = C.TABLES / "03_choix_k.csv"
-    if choix_k_path.exists():
-        df_k = pd.read_csv(choix_k_path)
-    else:
-        df_k = cl.evaluate_k_range(profiles)
-        df_k.to_csv(choix_k_path, index=False)
+    df_k = cl.evaluate_k_range(profiles)
+    df_k.to_csv(choix_k_path, index=False)
     plot_phase2_choix_k(df_k)
     sens_k = run_sensitivity_k(profiles, ks=(C.N_CLUSTERS - 1, C.N_CLUSTERS, C.N_CLUSTERS + 1))
     sens_k.to_csv(C.TABLES / "03_sensibilite_k.csv", index=False)

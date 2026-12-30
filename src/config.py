@@ -6,7 +6,6 @@ ERA5-Land moyennes mensuelles, 2015 → présent.
 
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,7 +36,8 @@ ANOMALY_END = "2024-02-01"
 
 YEAR_START = 2015
 # Années complètes uniquement : le clustering travaille sur 12 mois par année.
-YEAR_END = date.today().year - 1
+# era5_clean.parquet contient jusqu'à 2026-09 (2026 incomplète), dernière année complète figée : 2025.
+YEAR_END = 2025
 
 # --- Variables -------------------------------------------------------------
 # nom CDS -> nom court dans le NetCDF

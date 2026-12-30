@@ -395,7 +395,7 @@ def _write_outputs(feat: pd.DataFrame, derive_df: pd.DataFrame) -> None:
 
 
 # --------------------------------------------------------------------------
-# AutoEncoder (PyTorch si disponible, sinon MLPRegressor sklearn)
+# AutoEncoder (PyTorch)
 # --------------------------------------------------------------------------
 def autoencoder_embedding(
     X: np.ndarray,
@@ -403,83 +403,69 @@ def autoencoder_embedding(
     seed: int = C.RANDOM_STATE,
     return_info: bool = False,
 ):
-    """Auto-encodeur symétrique à goulot d'étranglement.
+    """Auto-encodeur symétrique à goulot d'étranglement (PyTorch CPU).
 
-    Utilise PyTorch (CPU) si installé, sinon repli sur MLPRegressor sklearn.
+    Lève une ImportError explicite si PyTorch n'est pas installé.
     """
     try:
         import torch
         import torch.nn as nn
+    except ImportError as exc:
+        raise ImportError(
+            "PyTorch (torch) est requis pour l'AutoEncoder-KMeans. "
+            "Installez les dépendances via `pip install -r requirements.txt`."
+        ) from exc
 
-        torch.manual_seed(seed)
-        np.random.seed(seed)
-        n_in = X.shape[1]
-        X_t = torch.tensor(X, dtype=torch.float32)
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    n_in = X.shape[1]
+    X_t = torch.tensor(X, dtype=torch.float32)
 
-        encoder = nn.Sequential(
-            nn.Linear(n_in, 32),
-            nn.ReLU(),
-            nn.Linear(32, bottleneck),
-        )
-        decoder = nn.Sequential(
-            nn.ReLU(),
-            nn.Linear(bottleneck, 32),
-            nn.ReLU(),
-            nn.Linear(32, n_in),
-        )
-        model = nn.Sequential(encoder, decoder)
-        opt = torch.optim.Adam(model.parameters(), lr=1e-3)
-        loss_fn = nn.MSELoss()
+    encoder = nn.Sequential(
+        nn.Linear(n_in, 32),
+        nn.ReLU(),
+        nn.Linear(32, bottleneck),
+    )
+    decoder = nn.Sequential(
+        nn.ReLU(),
+        nn.Linear(bottleneck, 32),
+        nn.ReLU(),
+        nn.Linear(32, n_in),
+    )
+    model = nn.Sequential(encoder, decoder)
+    opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+    loss_fn = nn.MSELoss()
 
-        ds = torch.utils.data.TensorDataset(X_t)
-        loader = torch.utils.data.DataLoader(ds, batch_size=256, shuffle=True)
+    ds = torch.utils.data.TensorDataset(X_t)
+    loader = torch.utils.data.DataLoader(ds, batch_size=256, shuffle=True)
 
-        best_loss = float("inf")
-        patience, wait = 12, 0
-        for _ in range(120):
-            model.train()
-            epoch_loss = 0.0
-            for (batch,) in loader:
-                opt.zero_grad()
-                recon = model(batch)
-                loss = loss_fn(recon, batch)
-                loss.backward()
-                opt.step()
-                epoch_loss += float(loss.item()) * len(batch)
-            epoch_loss /= len(X_t)
-            if epoch_loss < best_loss - 1e-5:
-                best_loss = epoch_loss
-                wait = 0
-            else:
-                wait += 1
-                if wait >= patience:
-                    break
+    best_loss = float("inf")
+    patience, wait = 12, 0
+    for _ in range(120):
+        model.train()
+        epoch_loss = 0.0
+        for (batch,) in loader:
+            opt.zero_grad()
+            recon = model(batch)
+            loss = loss_fn(recon, batch)
+            loss.backward()
+            opt.step()
+            epoch_loss += float(loss.item()) * len(batch)
+        epoch_loss /= len(X_t)
+        if epoch_loss < best_loss - 1e-5:
+            best_loss = epoch_loss
+            wait = 0
+        else:
+            wait += 1
+            if wait >= patience:
+                break
 
-        model.eval()
-        with torch.no_grad():
-            Z = encoder(X_t).numpy()
-            recon_all = model(X_t)
-            mse = float(loss_fn(recon_all, X_t).item())
-        backend = "pytorch"
-    except ImportError:
-        from sklearn.neural_network import MLPRegressor
-
-        ae = MLPRegressor(
-            hidden_layer_sizes=(32, bottleneck, 32),
-            activation="relu", solver="adam", learning_rate_init=1e-3,
-            max_iter=400, early_stopping=True, n_iter_no_change=15,
-            random_state=seed,
-        )
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            ae.fit(X, X)
-        h = X
-        for i in range(2):
-            h = h @ ae.coefs_[i] + ae.intercepts_[i]
-            h = np.maximum(h, 0)
-        Z = h
-        mse = float(np.mean((X - ae.predict(X)) ** 2))
-        backend = "sklearn_mlp"
+    model.eval()
+    with torch.no_grad():
+        Z = encoder(X_t).numpy()
+        recon_all = model(X_t)
+        mse = float(loss_fn(recon_all, X_t).item())
+    backend = "pytorch"
 
     if return_info:
         return Z, {"mse_reconstruction": mse, "bottleneck": int(bottleneck), "backend": backend}

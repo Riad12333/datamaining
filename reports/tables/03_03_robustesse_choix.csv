@@ -1,0 +1,9 @@
+metrique_retiree,gagnant_algo,gagnant_mode_acp,gagnant_rang_moyen,second_algo,second_mode_acp,second_rang_moyen
+Silhouette,AGNES,acp_99,4.5,K-Means,sans_acp,4.714285714285714
+Davies-Bouldin,K-Means,sans_acp,4.428571428571429,AGNES,acp_99,4.785714285714286
+Calinski-Harabasz,DBSCAN,sans_acp,3.7857142857142856,DBSCAN,acp_99,4.357142857142857
+Dunn,K-Means,sans_acp,4.0,K-Means,acp_99,4.714285714285714
+DBCV,K-Means,sans_acp,4.571428571428571,K-Means,acp_99,4.571428571428571
+ARI graines,K-Means,sans_acp,4.142857142857143,K-Means,acp_99,5.0
+ARI sous-éch. 80 %,AGNES,acp_99,4.785714285714286,DBSCAN,sans_acp,5.071428571428571
+Cohérence spatiale,DBSCAN,sans_acp,3.7857142857142856,DBSCAN,acp_99,4.357142857142857
